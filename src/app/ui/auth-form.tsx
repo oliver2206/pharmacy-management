@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { signIn, signUp } from "@/app/actions/auth";
+import { resendConfirmation, signIn, signUp } from "@/app/actions/auth";
 import type { AuthFormState } from "@/lib/auth-validation";
 
 type AuthFormProps = {
@@ -12,11 +12,14 @@ type AuthFormProps = {
 
 export default function AuthForm({ mode, initialNotice }: AuthFormProps) {
   const isSignup = mode === "signup";
-  const initialState: AuthFormState = initialNotice ? { notice: initialNotice } : undefined;
+  const initialState: AuthFormState = initialNotice
+    ? { notice: initialNotice, showResendConfirmation: true }
+    : undefined;
   const [state, formAction, pending] = useActionState(
     isSignup ? signUp : signIn,
     initialState,
   );
+  const [resendState, resendAction, resendPending] = useActionState(resendConfirmation, undefined);
 
   return (
     <main className="auth-page">
@@ -88,6 +91,38 @@ export default function AuthForm({ mode, initialNotice }: AuthFormProps) {
             {pending ? "Please wait..." : isSignup ? "Create account" : "Sign in"}
           </button>
         </form>
+
+        {!isSignup && state?.showResendConfirmation && (
+          <section className="resend-confirmation" aria-labelledby="resend-confirmation-title">
+            <h2 id="resend-confirmation-title">Need a new confirmation email?</h2>
+            <p>Enter the address you used to sign up. Sign-in will work after you open the confirmation link.</p>
+            {resendState?.error && (
+              <p className="auth-message auth-message-error" role="alert">{resendState.error}</p>
+            )}
+            {resendState?.notice && (
+              <p className="auth-message auth-message-success" role="status">{resendState.notice}</p>
+            )}
+            <form action={resendAction} className="auth-form">
+              <label htmlFor="confirmationEmail">
+                Email address
+                <input
+                  autoComplete="email"
+                  id="confirmationEmail"
+                  name="email"
+                  placeholder="you@pharmacy.com"
+                  required
+                  type="email"
+                />
+                {resendState?.fieldErrors?.email && (
+                  <small className="field-error">{resendState.fieldErrors.email}</small>
+                )}
+              </label>
+              <button className="auth-submit" disabled={resendPending} type="submit">
+                {resendPending ? "Please wait..." : "Resend confirmation"}
+              </button>
+            </form>
+          </section>
+        )}
 
         <p className="auth-switch">
           {isSignup ? "Already have an account?" : "New to MediCore?"}{" "}

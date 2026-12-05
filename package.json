@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/auth-validation.test.mts src/lib/supabase/config.test.mts"
+    "test": "node --experimental-strip-types --test src/lib/auth-validation.test.mts src/lib/auth-feedback.test.mts src/lib/supabase/config.test.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

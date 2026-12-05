@@ -22,7 +22,7 @@ async function LoginContent({
   await connection();
   const { authError } = await searchParams;
   const initialNotice = authError === "confirmation"
-    ? "That confirmation link is invalid or has expired. Sign up again to receive a new one."
+    ? "That confirmation link is invalid or has expired. Request a new one below."
     : undefined;
 
   return (
