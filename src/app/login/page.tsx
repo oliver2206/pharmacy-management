@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import AuthForm from "@/app/ui/auth-form";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default function LoginPage({
   searchParams,
@@ -23,13 +22,12 @@ async function LoginContent({
   await connection();
   const { authError } = await searchParams;
   const initialNotice = authError === "confirmation"
-    ? "That confirmation link is invalid or has expired. Sign up again to receive a new one."
+    ? "That confirmation link is invalid or has expired. Request a new one below."
     : undefined;
 
   return (
     <AuthForm
       mode="login"
-      configured={isSupabaseConfigured()}
       initialNotice={initialNotice}
     />
   );

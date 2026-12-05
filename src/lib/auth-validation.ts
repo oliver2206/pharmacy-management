@@ -1,6 +1,7 @@
 export type AuthFormState = {
   error?: string;
   notice?: string;
+  showResendConfirmation?: boolean;
   fieldErrors?: Partial<Record<"fullName" | "email" | "password", string>>;
 } | undefined;
 
@@ -35,6 +36,18 @@ export function validateSignIn(emailValue: unknown, passwordValue: unknown): Val
   }
 
   return { success: true, data: { email, password } };
+}
+
+export function validateEmail(emailValue: unknown): ValidationResult<{ email: string }> {
+  const email = normalizeEmail(emailValue);
+  if (!email) {
+    return {
+      success: false,
+      error: "Please enter a valid email address.",
+      fieldErrors: { email: "Enter a valid email address." },
+    };
+  }
+  return { success: true, data: { email } };
 }
 
 export function validateSignUp(

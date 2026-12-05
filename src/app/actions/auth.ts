@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { validateSignIn, validateSignUp, type AuthFormState } from "@/lib/auth-validation";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getEmailSendFailure, getEmailSendRateLimit, getSignInFailure, resendConfirmationNotice } from "@/lib/auth-feedback";
+import { validateEmail, validateSignIn, validateSignUp, type AuthFormState } from "@/lib/auth-validation";
+import { getSiteUrl } from "@/lib/supabase/config";
 
 export async function signIn(
   _previousState: AuthFormState,
@@ -14,21 +15,21 @@ export async function signIn(
     return { error: validation.error, fieldErrors: validation.fieldErrors };
   }
 
-  if (!isSupabaseConfigured()) {
-    return { error: "Authentication is not configured. Contact your administrator." };
-  }
-
-  let authError: Error | null = null;
+  let authErrorCode: string | undefined;
+  let hasAuthError = false;
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword(validation.data);
-    authError = error;
+    if (error) {
+      hasAuthError = true;
+      authErrorCode = error.code;
+    }
   } catch {
     return { error: "The authentication service is unavailable. Please try again shortly." };
   }
 
-  if (authError) {
-    return { error: "Unable to sign in with those details. Check your email and password." };
+  if (hasAuthError) {
+    return getSignInFailure(authErrorCode);
   }
 
   redirect("/");
@@ -47,18 +48,11 @@ export async function signUp(
     return { error: validation.error, fieldErrors: validation.fieldErrors };
   }
 
-  if (!isSupabaseConfigured()) {
-    return { error: "Authentication is not configured. Contact your administrator." };
-  }
-
   let siteUrl: URL;
   try {
-    siteUrl = new URL(process.env.SITE_URL ?? "");
-    if (siteUrl.protocol !== "https:" && siteUrl.protocol !== "http:") {
-      throw new Error("SITE_URL must use HTTP or HTTPS.");
-    }
+    siteUrl = getSiteUrl();
   } catch {
-    return { error: "Account registration is unavailable until SITE_URL is configured." };
+    return { error: "Account registration needs a valid HTTP(S) SITE_URL." };
   }
 
   let result;
@@ -77,6 +71,10 @@ export async function signUp(
   }
 
   if (result.error) {
+    const rateLimitMessage = getEmailSendRateLimit(result.error.code, result.error.status);
+    if (rateLimitMessage) {
+      return { error: rateLimitMessage };
+    }
     return { error: "Unable to create an account with those details. Try signing in instead." };
   }
 
@@ -87,6 +85,39 @@ export async function signUp(
   return {
     notice: "Account created. Check your email to confirm your address before signing in.",
   };
+}
+
+export async function resendConfirmation(
+  _previousState: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const validation = validateEmail(formData.get("email"));
+  if (!validation.success) {
+    return { error: validation.error, fieldErrors: validation.fieldErrors };
+  }
+
+  let siteUrl: URL;
+  try {
+    siteUrl = getSiteUrl();
+  } catch {
+    return { error: "Confirmation emails need a valid HTTP(S) SITE_URL." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: validation.data.email,
+      options: { emailRedirectTo: new URL("/auth/callback", siteUrl).toString() },
+    });
+    if (error) {
+      return { error: getEmailSendFailure(error.code, error.status) };
+    }
+  } catch {
+    return { error: "The authentication service is unavailable. Please try again shortly." };
+  }
+
+  return { notice: resendConfirmationNotice };
 }
 
 export async function signOut(): Promise<void> {

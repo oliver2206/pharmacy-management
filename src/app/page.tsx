@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import Dashboard from "@/app/dashboard";
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default function Home() {
   return (
@@ -15,10 +14,6 @@ export default function Home() {
 
 async function AuthenticatedHome() {
   await connection();
-  if (!isSupabaseConfigured()) {
-    redirect("/login");
-  }
-
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
 
