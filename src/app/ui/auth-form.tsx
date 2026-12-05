@@ -7,11 +7,10 @@ import type { AuthFormState } from "@/lib/auth-validation";
 
 type AuthFormProps = {
   mode: "login" | "signup";
-  configured: boolean;
   initialNotice?: string;
 };
 
-export default function AuthForm({ mode, configured, initialNotice }: AuthFormProps) {
+export default function AuthForm({ mode, initialNotice }: AuthFormProps) {
   const isSignup = mode === "signup";
   const initialState: AuthFormState = initialNotice ? { notice: initialNotice } : undefined;
   const [state, formAction, pending] = useActionState(
@@ -34,12 +33,6 @@ export default function AuthForm({ mode, configured, initialNotice }: AuthFormPr
             : "Sign in to continue to your pharmacy workspace."}
         </p>
 
-        {!configured && (
-          <p className="auth-message auth-message-error" role="alert">
-            Authentication is not configured yet. Add the Supabase settings from
-            <code> .env.example</code> and restart the app.
-          </p>
-        )}
         {state?.error && <p className="auth-message auth-message-error" role="alert">{state.error}</p>}
         {state?.notice && <p className="auth-message auth-message-success" role="status">{state.notice}</p>}
 
@@ -91,7 +84,7 @@ export default function AuthForm({ mode, configured, initialNotice }: AuthFormPr
               <small className="field-error">{state.fieldErrors.password}</small>
             )}
           </label>
-          <button className="auth-submit" disabled={!configured || pending} type="submit">
+          <button className="auth-submit" disabled={pending} type="submit">
             {pending ? "Please wait..." : isSignup ? "Create account" : "Sign in"}
           </button>
         </form>

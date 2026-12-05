@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { validateSignIn, validateSignUp, type AuthFormState } from "@/lib/auth-validation";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getSiteUrl } from "@/lib/supabase/config";
 
 export async function signIn(
   _previousState: AuthFormState,
@@ -12,10 +12,6 @@ export async function signIn(
   const validation = validateSignIn(formData.get("email"), formData.get("password"));
   if (!validation.success) {
     return { error: validation.error, fieldErrors: validation.fieldErrors };
-  }
-
-  if (!isSupabaseConfigured()) {
-    return { error: "Authentication is not configured. Contact your administrator." };
   }
 
   let authError: Error | null = null;
@@ -47,18 +43,11 @@ export async function signUp(
     return { error: validation.error, fieldErrors: validation.fieldErrors };
   }
 
-  if (!isSupabaseConfigured()) {
-    return { error: "Authentication is not configured. Contact your administrator." };
-  }
-
   let siteUrl: URL;
   try {
-    siteUrl = new URL(process.env.SITE_URL ?? "");
-    if (siteUrl.protocol !== "https:" && siteUrl.protocol !== "http:") {
-      throw new Error("SITE_URL must use HTTP or HTTPS.");
-    }
+    siteUrl = getSiteUrl();
   } catch {
-    return { error: "Account registration is unavailable until SITE_URL is configured." };
+    return { error: "Account registration needs a valid HTTP(S) SITE_URL." };
   }
 
   let result;

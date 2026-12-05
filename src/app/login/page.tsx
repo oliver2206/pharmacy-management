@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import AuthForm from "@/app/ui/auth-form";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default function LoginPage({
   searchParams,
@@ -29,7 +28,6 @@ async function LoginContent({
   return (
     <AuthForm
       mode="login"
-      configured={isSupabaseConfigured()}
       initialNotice={initialNotice}
     />
   );

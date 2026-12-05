@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import AuthForm from "@/app/ui/auth-form";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default function SignupPage() {
   return (
@@ -13,5 +12,5 @@ export default function SignupPage() {
 
 async function SignupContent() {
   await connection();
-  return <AuthForm mode="signup" configured={isSupabaseConfigured()} />;
+  return <AuthForm mode="signup" />;
 }
